@@ -1,3 +1,4 @@
+require("config.options")
 vim.g.mapleader = ' '
 vim.g.maplocalleader = ' '
 
@@ -20,4 +21,5 @@ vim.opt.rtp:prepend(lazypath)
 -- configure plugins
 require('lazy').setup("plugins", {})
 
-require('config')
+-- require('config')
+require("config.keymaps")

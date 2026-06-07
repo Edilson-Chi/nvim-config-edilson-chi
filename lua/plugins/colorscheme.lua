@@ -3,7 +3,9 @@ return {
   name = "moonfly",
   lazy = false,
   priority = 1000,
+
   init = function()
     vim.g.moonflyTransparent = true
-  end
+    vim.cmd.colorscheme("moonfly")
+  end,
 }

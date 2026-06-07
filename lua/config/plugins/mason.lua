@@ -75,6 +75,8 @@ local servers = {
   -- tsserver = {},
   html = { filetypes = { 'html', 'twig', 'hbs', 'blade' } },
 
+  intelephense = {},
+
   lua_ls = {
     Lua = {
       workspace = { checkThirdParty = false },
@@ -103,6 +105,7 @@ mason_lspconfig.setup {
   ensure_installed = vim.tbl_keys(servers),
 }
 
+--[[
 mason_lspconfig.setup_handlers {
   function(server_name)
     require('lspconfig')[server_name].setup {
@@ -118,6 +121,16 @@ mason_lspconfig.setup_handlers {
     }
   end,
 }
+]]
+
+for server_name, config in pairs(servers) do
+  require("lspconfig")[server_name].setup({
+    capabilities = capabilities,
+    on_attach = on_attach,
+    settings = config,
+    filetypes = config.filetypes,
+  })
+end;
 
 -- [[ Configure nvim-cmp ]]
 -- See `:help cmp`

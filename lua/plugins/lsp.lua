@@ -1,84 +1,86 @@
--- NOTE: This is where your plugins related to LSP can be installed.
---  The configuration is done below. Search for lspconfig to find it below.
 return {
-  -- LSP Configuration & Plugins
   'neovim/nvim-lspconfig',
   dependencies = {
-    -- Automatically install LSPs to stdpath for neovim
     'williamboman/mason.nvim',
     'williamboman/mason-lspconfig.nvim',
-
-    -- Useful status updates for LSP
-    -- NOTE: `opts = {}` is the same as calling `require('fidget').setup({})`
     { 'j-hui/fidget.nvim', opts = {} },
-
-    'folke/neodev.nvim',
   },
 
   config = function()
-    -- Switch for controlling whether you want autoformatting.
-    --  Use :FormatToggle to toggle autoformatting on or off
-    local format_is_enabled = true
-    vim.api.nvim_create_user_command('FormatToggle', function()
-      format_is_enabled = not format_is_enabled
-      print('Setting autoformatting to: ' .. tostring(format_is_enabled))
-    end, {})
+    require('mason').setup()
 
-    -- Create an augroup that is used for managing our formatting autocmds.
-    --      We need one augroup per client to make sure that multiple clients
-    --      can attach to the same buffer without interfering with each other.
-    local _augroups = {}
-    local get_augroup = function(client)
-      if not _augroups[client.id] then
-        local group_name = 'kickstart-lsp-format-' .. client.name
-        local id = vim.api.nvim_create_augroup(group_name, { clear = true })
-        _augroups[client.id] = id
-      end
+    require('mason-lspconfig').setup({
+      ensure_installed = {
+        'lua_ls',
+        'html',
+        'intelephense',
+        'tailwindcss',
+      },
+    })
 
-      return _augroups[client.id]
+    local capabilities = vim.lsp.protocol.make_client_capabilities()
+
+    local ok, cmp_nvim_lsp = pcall(require, 'cmp_nvim_lsp')
+    if ok then
+      capabilities = cmp_nvim_lsp.default_capabilities(capabilities)
     end
 
-    -- Whenever an LSP attaches to a buffer, we will run this function.
-    --
-    -- See `:help LspAttach` for more information about this autocmd event.
-    vim.api.nvim_create_autocmd('LspAttach', {
-      group = vim.api.nvim_create_augroup('lsp-attach-format', { clear = true }),
-      -- This is where we attach the autoformatting for reasonable clients
-      callback = function(args)
-        local client_id = args.data.client_id
-        local client = vim.lsp.get_client_by_id(client_id)
-        local bufnr = args.buf
-
-        -- Only attach to clients that support document formatting
-        if not client.server_capabilities.documentFormattingProvider then
-          return
-        end
-
-        -- Tsserver usually works poorly. Sorry you work with bad languages
-        -- You can remove this line if you know what you're doing :)
-        if client.name == 'tsserver' then
-          return
-        end
-
-        -- Create an autocmd that will run *before* we save the buffer.
-        --  Run the formatting command for the LSP that has just attached.
-        vim.api.nvim_create_autocmd('BufWritePre', {
-          group = get_augroup(client),
-          buffer = bufnr,
-          callback = function()
-            if not format_is_enabled then
-              return
-            end
-
-            vim.lsp.buf.format {
-              async = false,
-              filter = function(c)
-                return c.id == client.id
-              end,
-            }
-          end,
-        })
-      end,
+    vim.lsp.config('lua_ls', {
+      capabilities = capabilities,
+      settings = {
+        Lua = {
+          workspace = { checkThirdParty = false },
+          telemetry = { enable = false },
+        },
+      },
     })
+
+    vim.lsp.config('html', {
+      capabilities = capabilities,
+      filetypes = { 'html', 'blade' },
+    })
+
+
+    vim.lsp.config('tailwindcss', {
+      capabilities = capabilities,
+      filetypes = {
+        'html',
+        'css',
+        'javascript',
+        'typescript',
+        'javascriptreact',
+        'typescriptreact',
+        'vue',
+        'svelte',
+        'blade',
+        'php',
+      },
+    })
+
+    vim.lsp.config('intelephense', {
+      capabilities = capabilities,
+      filetypes = { 'php', 'blade' },
+    })
+
+    vim.lsp.enable({
+      'lua_ls',
+      'html',
+      'intelephense',
+      'tailwindcss',
+    })
+
+    vim.diagnostic.config({
+      signs = true,
+      underline = true,
+      virtual_text = true,
+      severity_sort = true,
+    })
+
+    vim.opt.signcolumn = 'yes'
+
+    vim.fn.sign_define('DiagnosticSignError', { text = 'E', texthl = 'DiagnosticSignError' })
+    vim.fn.sign_define('DiagnosticSignWarn', { text = 'W', texthl = 'DiagnosticSignWarn' })
+    vim.fn.sign_define('DiagnosticSignInfo', { text = 'I', texthl = 'DiagnosticSignInfo' })
+    vim.fn.sign_define('DiagnosticSignHint', { text = 'H', texthl = 'DiagnosticSignHint' })
   end,
 }
